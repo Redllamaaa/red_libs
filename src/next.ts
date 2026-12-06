@@ -9,6 +9,7 @@ import { users } from "./schema";
 import {
   createPasswordHash,
   getBootstrapOwnerCredentials,
+  safeEqual,
   getGravatarUrl,
   getOrCreateBootstrapUser,
   isSessionVersionCurrent,
@@ -91,8 +92,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           const bootstrap = getBootstrapOwnerCredentials();
           if (
             !bootstrap ||
-            bootstrap.email !== email ||
-            bootstrap.password !== password
+            !safeEqual(bootstrap.email, email) ||
+            !safeEqual(bootstrap.password, password)
           ) {
             return null;
           }

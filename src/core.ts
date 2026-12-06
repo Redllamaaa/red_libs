@@ -7,6 +7,12 @@ export type { PublicUser };
 
 const PASSWORD_KEY_LENGTH = 64;
 
+// Constant-time string compare (hashing first equalises lengths).
+export function safeEqual(a: string, b: string) {
+  const h = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(h(a), h(b));
+}
+
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }

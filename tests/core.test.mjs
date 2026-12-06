@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createPasswordHash,
   getOrCreateBootstrapUser,
+  safeEqual,
   isCrossSiteRequest,
   isSessionVersionCurrent,
   verifyPasswordHash,
@@ -69,4 +70,10 @@ test("only same-origin or header-less requests count as same-site", () => {
   assert.equal(cross({ origin: "https://dashboard.redllamaaa.uk" }), false);
   assert.equal(cross({ origin: "https://watchlist.redllamaaa.uk" }), true);
   assert.equal(cross({ origin: "null" }), true);
+});
+
+test("safeEqual compares strings of any length", () => {
+  assert.equal(safeEqual("secret", "secret"), true);
+  assert.equal(safeEqual("secret", "secrets"), false);
+  assert.equal(safeEqual("", "x"), false);
 });
