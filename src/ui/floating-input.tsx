@@ -1,5 +1,5 @@
 import { cn } from "./utils";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 interface FloatingInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -8,8 +8,11 @@ interface FloatingInputProps extends React.InputHTMLAttributes<HTMLInputElement>
 export function FloatingInput({
   label,
   className,
+  id,
   ...props
 }: FloatingInputProps) {
+  const fallbackId = useId();
+  const inputId = id ?? fallbackId;
   const [focused, setFocused] = useState(false);
   const [uncontrolledHasValue, setUncontrolledHasValue] = useState(
     () => !!props.defaultValue,
@@ -23,6 +26,7 @@ export function FloatingInput({
   return (
     <div className="relative">
       <input
+        id={inputId}
         className={cn(
           "peer w-full px-4 py-3 border rounded-lg bg-transparent outline-none",
           "border-border focus:border-primary transition-colors",
@@ -41,6 +45,7 @@ export function FloatingInput({
         {...props}
       />
       <label
+        htmlFor={inputId}
         className={cn(
           "absolute left-4 top-3 text-muted-foreground transition-all duration-200 pointer-events-none",
           "peer-focus:-top-2.5 peer-focus:left-3 peer-focus:text-xs peer-focus:bg-background peer-focus:px-1",

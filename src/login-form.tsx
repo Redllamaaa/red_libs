@@ -123,20 +123,22 @@ export function LoginForm({
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="new-password"
+                  autoComplete="current-password"
                   required
                   className={cn(error && "border-red-500 focus:border-red-500")}
                 />
-                {error && (
-                  <a
-                    href="https://redllamaaa.uk/forgot-password"
-                    className="ml-auto text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </a>
-                )}
+                <a
+                  href="https://redllamaaa.uk/forgot-password"
+                  className="ml-auto text-sm underline-offset-4 hover:underline"
+                >
+                  Forgot your password?
+                </a>
               </Field>
-              {error && <p className="text-sm text-destructive">{error}</p>}
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
 
               <Field>
                 <div className="flex justify-center">
