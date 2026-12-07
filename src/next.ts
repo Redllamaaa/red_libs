@@ -13,6 +13,8 @@ import {
   getGravatarUrl,
   getOrCreateBootstrapUser,
   isSessionVersionCurrent,
+  burnPasswordVerify,
+  needsRehash,
   normalizeEmail,
   verifyPasswordHash,
 } from "./core";
@@ -89,6 +91,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await findUserByEmail(email);
 
         if (!user) {
+          burnPasswordVerify(password); // same cost as the known-email path
           const bootstrap = getBootstrapOwnerCredentials();
           if (
             !bootstrap ||
@@ -119,6 +122,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!verifyPasswordHash(password, user.passwordHash)) {
           return null;
+        }
+
+        // Upgrade legacy hashes while we hold the plaintext.
+        if (needsRehash(user.passwordHash)) {
+          await db
+            .update(users)
+            .set({ passwordHash: createPasswordHash(password) })
+            .where(eq(users.id, user.id));
         }
 
         return {

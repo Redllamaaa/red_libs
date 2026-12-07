@@ -34,31 +34,55 @@ export function toPublicUser(user: User): PublicUser {
   };
 }
 
+// Stored as `scrypt$N$r$p$salt$hash`. Legacy hashes are `salt:hash` (N=16384, r=8, p=1).
+// Params follow OWASP's scrypt minimum (N=2^15, r=8, p=3: ~32MB, fits Workers).
+const SCRYPT = { N: 32768, r: 8, p: 3 };
+const LEGACY_SCRYPT = { N: 16384, r: 8, p: 1 };
+
+function derive(password: string, salt: string, o: typeof SCRYPT) {
+  return scryptSync(password, salt, PASSWORD_KEY_LENGTH, {
+    ...o,
+    maxmem: 256 * o.N * o.r,
+  });
+}
+
 export function createPasswordHash(password: string) {
   const salt = randomBytes(16).toString("hex");
-  const derivedKey = scryptSync(password, salt, PASSWORD_KEY_LENGTH).toString(
-    "hex",
-  );
-  return `${salt}:${derivedKey}`;
+  const { N, r, p } = SCRYPT;
+  return `scrypt$${N}$${r}$${p}$${salt}$${derive(password, salt, SCRYPT).toString("hex")}`;
 }
 
 export function verifyPasswordHash(password: string, storedHash: string) {
-  const [salt, hash] = storedHash.split(":");
-  if (!salt || !hash) {
-    return false;
+  let params = LEGACY_SCRYPT;
+  let salt: string | undefined;
+  let hash: string | undefined;
+
+  if (storedHash.startsWith("scrypt$")) {
+    const [, n, r, p, s, h] = storedHash.split("$");
+    // Only our current params, so a tampered row can't pick its own cost.
+    if (Number(n) !== SCRYPT.N || Number(r) !== SCRYPT.r || Number(p) !== SCRYPT.p) {
+      return false;
+    }
+    params = SCRYPT;
+    [salt, hash] = [s, h];
+  } else {
+    [salt, hash] = storedHash.split(":");
   }
+  if (!salt || !hash) return false;
 
-  const derivedKey = scryptSync(password, salt, PASSWORD_KEY_LENGTH).toString(
-    "hex",
-  );
-  const hashBuffer = Buffer.from(hash, "hex");
-  const derivedBuffer = Buffer.from(derivedKey, "hex");
+  const expected = Buffer.from(hash, "hex");
+  const actual = derive(password, salt, params);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
 
-  if (hashBuffer.length !== derivedBuffer.length) {
-    return false;
-  }
+export function needsRehash(storedHash: string) {
+  return !storedHash.startsWith(`scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$`);
+}
 
-  return timingSafeEqual(hashBuffer, derivedBuffer);
+// Run on the unknown-email path so it costs the same as a real verify.
+const DUMMY_HASH = createPasswordHash(randomBytes(16).toString("hex"));
+export function burnPasswordVerify(password: string) {
+  verifyPasswordHash(password, DUMMY_HASH);
 }
 
 export function createToken() {

@@ -1,7 +1,9 @@
 import test from "node:test";
+import { randomBytes, scryptSync } from "node:crypto";
 import assert from "node:assert/strict";
 import {
   createPasswordHash,
+  needsRehash,
   getOrCreateBootstrapUser,
   safeEqual,
   isCrossSiteRequest,
@@ -14,6 +16,17 @@ test("password hashes verify only with the right password", () => {
   assert.equal(verifyPasswordHash("secret", hash), true);
   assert.equal(verifyPasswordHash("wrong", hash), false);
   assert.equal(verifyPasswordHash("secret", "malformed"), false);
+});
+
+test("legacy salt:hash passwords still verify and are flagged for rehash", () => {
+  const salt = randomBytes(16).toString("hex");
+  const legacy = `${salt}:${scryptSync("secret", salt, 64).toString("hex")}`;
+  assert.equal(verifyPasswordHash("secret", legacy), true);
+  assert.equal(verifyPasswordHash("wrong", legacy), false);
+  assert.equal(needsRehash(legacy), true);
+  const fresh = createPasswordHash("secret");
+  assert.equal(needsRehash(fresh), false);
+  assert.equal(verifyPasswordHash("secret", fresh.replace("$32768$", "$1048576$")), false);
 });
 
 test("session version invalidates tokens after a password reset", () => {
