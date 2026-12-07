@@ -43,7 +43,8 @@ function findUserByEmail(email: string) {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   secret: process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET,
-  session: { strategy: "jwt" },
+  // JWTs can't be revoked individually (only via session_version), so keep them short.
+  session: { strategy: "jwt", maxAge: 14 * 24 * 60 * 60 },
   pages: {
     signIn: "/login",
   },
@@ -76,13 +77,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        if (!(await verifyTurnstileToken(captchaToken))) {
+        const ip = clientIp(request.headers);
+        if (!(await verifyTurnstileToken(captchaToken, ip))) {
           return null;
         }
 
         // Counted before the user lookup so unknown emails and the bootstrap
         // path are throttled too, and a correct password can't slip through.
-        const ip = clientIp(request.headers);
         const keys = [`login:email:${email}`, ...(ip ? [`login:ip:${ip}`] : [])];
         if (await isRateLimited(keys, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
           throw new LoginRateLimited();
