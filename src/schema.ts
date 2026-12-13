@@ -1,6 +1,7 @@
 // Tables shared by every app. Each app's lib/db/schema.ts re-exports the ones
 // it uses and defines its own tables next to them.
-import { boolean, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { Permissions } from "./permissions";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "editor", "viewer"]);
 
@@ -11,6 +12,8 @@ export const users = pgTable("users", {
   // Bumped on password reset; tokens carrying an older value are rejected.
   sessionVersion: integer("session_version").notNull().default(0),
   role: userRoleEnum("role").notNull().default("viewer"),
+  // Per-section access (see permissions.ts). Missing key = none; admin ignores it.
+  permissions: jsonb("permissions").$type<Permissions>().notNull().default({}),
   // Preferences, edited on redllamaaa.uk/settings.
   displayName: text("display_name"),
   landingApp: text("landing_app", { enum: ["home", "watchlist", "dashboard"] }),

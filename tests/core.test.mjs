@@ -43,7 +43,7 @@ const owner = {
   sessionVersion: 0,
   passwordHash: createPasswordHash("secret"),
 };
-const claims = { id: "owner", email: "owner@example.com", role: "admin", sessionVersion: 0 };
+const claims = { id: "owner", email: "owner@example.com", role: "admin", permissions: {}, sessionVersion: 0 };
 
 test("bootstrap owner creation returns the newly inserted user", async () => {
   const user = await getOrCreateBootstrapUser(

@@ -28,6 +28,7 @@ export function toPublicUser(user: User): PublicUser {
     id: user.id,
     email: user.email,
     role: user.role,
+    permissions: user.permissions,
     avatarUrl: getGravatarUrl(user.email),
     displayName: user.displayName,
     landingApp: user.landingApp,
@@ -141,7 +142,7 @@ export function getBootstrapOwnerCredentials() {
 
 type BootstrapUser = Pick<
   User,
-  "id" | "email" | "role" | "passwordHash" | "sessionVersion"
+  "id" | "email" | "role" | "permissions" | "passwordHash" | "sessionVersion"
 >;
 
 // First login with the owner credentials creates the admin. `create` must
@@ -164,6 +165,7 @@ export async function getOrCreateBootstrapUser(
     id: user.id,
     email: user.email,
     role: user.role,
+    permissions: user.permissions ?? {},
     sessionVersion: user.sessionVersion,
   };
 }
