@@ -1,35 +1,67 @@
-// Per-section access levels. Framework-free so it can be unit tested and
-// imported from client code. `management` is deliberately not a section:
-// it stays admin-only (isAdminRole).
+// Per-page access levels for the dashboard, plus one app-level `watchlist` key
+// for the watchlist app. Framework-free so it can be unit tested and imported
+// from client code. `management` and `/` are deliberately not pages: they stay
+// admin-only (isAdminRole).
 import type { UserRole } from "./types";
 
+// Groups for the admin UI and presets only; a section key grants nothing.
 export const SECTIONS = {
-  launcher: { label: "Launcher / distribution" },
   bot: { label: "Bot" },
-  cdn: { label: "CDN" },
   github: { label: "GitHub" },
-  root: { label: "Root site content" },
-  watchlist: { label: "Watchlist" },
+  launcher: { label: "Launcher" },
+  cdn: { label: "CDN" },
+  root: { label: "Root site" },
+  stats: { label: "Watchlist stats" },
 } as const;
 
 export type SectionId = keyof typeof SECTIONS;
+
+// One entry per dashboard page; adding a page is one line here plus its guard.
+export const PAGES = {
+  "bot.status": { section: "bot", label: "Status & logs" },
+  "bot.reminders": { section: "bot", label: "Reminders" },
+  "bot.guilds": { section: "bot", label: "Servers" },
+  "bot.birthdays": { section: "bot", label: "Birthdays" },
+  "bot.data": { section: "bot", label: "Other data" },
+  "github.commits": { section: "github", label: "Commits" },
+  "github.public": { section: "github", label: "Public repos" },
+  "launcher.distribution": { section: "launcher", label: "Distribution" },
+  "launcher.changelog": { section: "launcher", label: "Changelog" },
+  "cdn.objects": { section: "cdn", label: "R2 objects" },
+  "cdn.upload": { section: "cdn", label: "Upload files" },
+  "root.object-editor": { section: "root", label: "Object editor" },
+  "stats.watchlist": { section: "stats", label: "Watchlist stats" },
+} as const satisfies Record<string, { section: SectionId; label: string }>;
+
+export type PageId = keyof typeof PAGES;
+// `watchlist` is the watchlist app's own single level.
+export type PermissionKey = PageId | "watchlist";
 export type Level = "view" | "edit";
-export type Permissions = Partial<Record<SectionId, Level>>;
+export type Permissions = Partial<Record<PermissionKey, Level>>;
+
+export function sectionPages(section: SectionId): PageId[] {
+  return (Object.keys(PAGES) as PageId[]).filter((id) => PAGES[id].section === section);
+}
+
+// Every page of a section at one level; used by presets and the UI quick-set.
+export function fillSection(section: SectionId, level: Level): Permissions {
+  return Object.fromEntries(sectionPages(section).map((id) => [id, level]));
+}
 
 export const PRESETS: Record<string, Permissions> = {
   "Watchlist viewer": { watchlist: "view" },
   "Watchlist editor": { watchlist: "edit" },
-  "Launcher editor": { launcher: "edit" },
-  "Bot viewer": { bot: "view" },
+  "Launcher editor": fillSection("launcher", "edit"),
+  "Bot viewer": fillSection("bot", "view"),
 };
 
 export function can(
   user: { role: UserRole; permissions: Permissions },
-  section: SectionId,
+  key: PermissionKey,
   level: Level,
 ): boolean {
   if (user.role === "admin") return true;
-  const have = user.permissions[section];
+  const have = user.permissions[key];
   return have === "edit" || (have === "view" && level === "view");
 }
 
@@ -38,8 +70,8 @@ export function parsePermissions(input: unknown): Permissions | null {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   const out: Permissions = {};
   for (const [key, value] of Object.entries(input)) {
-    if (!Object.hasOwn(SECTIONS, key) || (value !== "view" && value !== "edit")) return null;
-    out[key as SectionId] = value;
+    if (!(Object.hasOwn(PAGES, key) || key === "watchlist") || (value !== "view" && value !== "edit")) return null;
+    out[key as PermissionKey] = value;
   }
   return out;
 }

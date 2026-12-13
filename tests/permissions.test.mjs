@@ -1,34 +1,53 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SECTIONS, PRESETS, can, parsePermissions } from "../src/permissions.ts";
+import { PAGES, SECTIONS, PRESETS, can, parsePermissions, sectionPages } from "../src/permissions.ts";
 
 const user = (role, permissions = {}) => ({ role, permissions });
+const pageIds = Object.keys(PAGES);
 
-test("admin can do anything in every section", () => {
-  for (const s of Object.keys(SECTIONS)) {
-    assert.equal(can(user("admin"), s, "view"), true);
-    assert.equal(can(user("admin"), s, "edit"), true);
+test("registry has the 13 dashboard pages, each in a known section", () => {
+  assert.equal(pageIds.length, 13);
+  for (const p of Object.values(PAGES)) assert.ok(Object.hasOwn(SECTIONS, p.section));
+  assert.deepEqual(sectionPages("bot").sort(), pageIds.filter((id) => id.startsWith("bot.")).sort());
+});
+
+test("admin can do anything on every page and the watchlist app", () => {
+  for (const k of [...pageIds, "watchlist"]) {
+    assert.equal(can(user("admin"), k, "view"), true);
+    assert.equal(can(user("admin"), k, "edit"), true);
   }
 });
 
 test("missing key means none; edit implies view; view does not imply edit", () => {
-  assert.equal(can(user("viewer"), "bot", "view"), false);
-  assert.equal(can(user("viewer", { bot: "view" }), "bot", "view"), true);
-  assert.equal(can(user("viewer", { bot: "view" }), "bot", "edit"), false);
-  assert.equal(can(user("viewer", { bot: "edit" }), "bot", "view"), true);
-  assert.equal(can(user("viewer", { bot: "edit" }), "bot", "edit"), true);
-  assert.equal(can(user("editor", { bot: "edit" }), "cdn", "view"), false);
+  assert.equal(can(user("viewer"), "bot.reminders", "view"), false);
+  assert.equal(can(user("viewer", { "bot.reminders": "view" }), "bot.reminders", "view"), true);
+  assert.equal(can(user("viewer", { "bot.reminders": "view" }), "bot.reminders", "edit"), false);
+  assert.equal(can(user("viewer", { "bot.reminders": "edit" }), "bot.reminders", "view"), true);
 });
 
-test("presets only use real sections and valid levels", () => {
-  for (const p of Object.values(PRESETS)) {
-    assert.deepEqual(parsePermissions(p), p);
-  }
+test("a grant on one page does not leak to siblings or other sections", () => {
+  const u = user("editor", { "bot.reminders": "edit" });
+  assert.equal(can(u, "bot.guilds", "view"), false);
+  assert.equal(can(u, "cdn.objects", "view"), false);
+  assert.equal(can(u, "watchlist", "view"), false);
 });
 
-test("parsePermissions rejects unknown sections, bad levels and non-objects", () => {
+test("legacy section keys no longer grant anything", () => {
+  assert.equal(can(user("editor", { bot: "edit" }), "bot.status", "view"), false);
+});
+
+test("presets only use registry keys and valid levels, and cover whole sections", () => {
+  for (const p of Object.values(PRESETS)) assert.deepEqual(parsePermissions(p), p);
+  assert.deepEqual(Object.keys(PRESETS["Bot viewer"]).sort(), sectionPages("bot").sort());
+  assert.ok(Object.values(PRESETS["Bot viewer"]).every((l) => l === "view"));
+  assert.deepEqual(PRESETS["Watchlist editor"], { watchlist: "edit" });
+});
+
+test("parsePermissions accepts page ids and watchlist, rejects everything else", () => {
+  assert.deepEqual(parsePermissions({ "bot.status": "view", watchlist: "edit" }), { "bot.status": "view", watchlist: "edit" });
+  assert.equal(parsePermissions({ bot: "view" }), null); // section key, not a page
   assert.equal(parsePermissions({ nope: "view" }), null);
-  assert.equal(parsePermissions({ bot: "admin" }), null);
+  assert.equal(parsePermissions({ "bot.status": "admin" }), null);
   assert.equal(parsePermissions(null), null);
   assert.equal(parsePermissions([]), null);
   assert.deepEqual(parsePermissions({}), {});
