@@ -33,3 +33,9 @@ test("parsePermissions rejects unknown sections, bad levels and non-objects", ()
   assert.equal(parsePermissions([]), null);
   assert.deepEqual(parsePermissions({}), {});
 });
+
+test("parsePermissions rejects inherited object keys, not just unknown names", () => {
+  assert.equal(parsePermissions({ toString: "view" }), null);
+  assert.equal(parsePermissions({ constructor: "edit" }), null);
+  assert.equal(parsePermissions(JSON.parse('{"__proto__":"view"}')), null);
+});

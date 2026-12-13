@@ -38,7 +38,7 @@ export function parsePermissions(input: unknown): Permissions | null {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   const out: Permissions = {};
   for (const [key, value] of Object.entries(input)) {
-    if (!(key in SECTIONS) || (value !== "view" && value !== "edit")) return null;
+    if (!Object.hasOwn(SECTIONS, key) || (value !== "view" && value !== "edit")) return null;
     out[key as SectionId] = value;
   }
   return out;
