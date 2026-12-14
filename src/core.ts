@@ -86,9 +86,12 @@ export function needsRehash(storedHash: string) {
 }
 
 // Run on the unknown-email path so it costs the same as a real verify.
-const DUMMY_HASH = createPasswordHash(randomBytes(16).toString("hex"));
+// Built on first use, not at import: client components import isAdminRole from
+// this file, and a top-level scrypt call would run (and crash) in the browser.
+let dummyHash: string | undefined;
 export function burnPasswordVerify(password: string) {
-  verifyPasswordHash(password, DUMMY_HASH);
+  dummyHash ??= createPasswordHash(randomBytes(16).toString("hex"));
+  verifyPasswordHash(password, dummyHash);
 }
 
 export function createToken() {
