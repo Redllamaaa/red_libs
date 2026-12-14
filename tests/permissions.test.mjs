@@ -5,8 +5,8 @@ import { PAGES, SECTIONS, PRESETS, can, parsePermissions, sectionPages } from ".
 const user = (role, permissions = {}) => ({ role, permissions });
 const pageIds = Object.keys(PAGES);
 
-test("registry has the 13 dashboard pages, each in a known section", () => {
-  assert.equal(pageIds.length, 13);
+test("registry has the 15 dashboard pages, each in a known section", () => {
+  assert.equal(pageIds.length, 15);
   for (const p of Object.values(PAGES)) assert.ok(Object.hasOwn(SECTIONS, p.section));
   assert.deepEqual(sectionPages("bot").sort(), pageIds.filter((id) => id.startsWith("bot.")).sort());
 });

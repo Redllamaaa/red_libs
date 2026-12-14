@@ -1,11 +1,12 @@
 // Per-page access levels for the dashboard, plus one app-level `watchlist` key
 // for the watchlist app. Framework-free so it can be unit tested and imported
-// from client code. `management` and `/` are deliberately not pages: they stay
+// from client code. `management` is deliberately not a page: it stays
 // admin-only (isAdminRole).
 import type { UserRole } from "./types";
 
 // Groups for the admin UI and presets only; a section key grants nothing.
 export const SECTIONS = {
+  overview: { label: "Overview" },
   bot: { label: "Bot" },
   github: { label: "GitHub" },
   launcher: { label: "Launcher" },
@@ -18,6 +19,7 @@ export type SectionId = keyof typeof SECTIONS;
 
 // One entry per dashboard page; adding a page is one line here plus its guard.
 export const PAGES = {
+  "overview.home": { section: "overview", label: "Overview" },
   "bot.status": { section: "bot", label: "Status & logs" },
   "bot.reminders": { section: "bot", label: "Reminders" },
   "bot.guilds": { section: "bot", label: "Servers" },
@@ -27,6 +29,7 @@ export const PAGES = {
   "github.public": { section: "github", label: "Public repos" },
   "launcher.distribution": { section: "launcher", label: "Distribution" },
   "launcher.changelog": { section: "launcher", label: "Changelog" },
+  "launcher.backgrounds": { section: "launcher", label: "Backgrounds" },
   "cdn.objects": { section: "cdn", label: "R2 objects" },
   "cdn.upload": { section: "cdn", label: "Upload files" },
   "root.object-editor": { section: "root", label: "Object editor" },
