@@ -51,3 +51,17 @@ export function clientIp(headers: { get(name: string): string | null }) {
     null
   );
 }
+
+// One hit against a per-IP bucket. With no IP there's no safe key (a shared
+// "unknown" bucket lets one client throttle everyone), so production fails
+// closed; dev has no proxy headers and is left unlimited.
+export async function rateLimitedByIp(
+  scope: string,
+  headers: { get(name: string): string | null },
+  limit: number,
+  windowMs: number,
+) {
+  const ip = clientIp(headers);
+  if (!ip) return process.env.NODE_ENV === "production";
+  return isRateLimited([`${scope}:${ip}`], limit, windowMs);
+}
