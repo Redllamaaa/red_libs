@@ -9,7 +9,7 @@ export const SECTIONS = {
   overview: { label: "Overview" },
   bot: { label: "Bot" },
   github: { label: "GitHub" },
-  launcher: { label: "Launcher" },
+  launcher: { label: "Minecraft" },
   cdn: { label: "CDN" },
   root: { label: "Root site" },
   stats: { label: "Watchlist stats" },
@@ -27,6 +27,9 @@ export const PAGES = {
   "bot.data": { section: "bot", label: "Other data" },
   "github.commits": { section: "github", label: "Commits" },
   "github.public": { section: "github", label: "Public repos" },
+  "launcher.server": { section: "launcher", label: "Server status" },
+  // Gates only the restart button on the server page.
+  "launcher.restart": { section: "launcher", label: "Restart server" },
   "launcher.distribution": { section: "launcher", label: "Distribution" },
   "launcher.changelog": { section: "launcher", label: "Changelog" },
   "launcher.backgrounds": { section: "launcher", label: "Backgrounds" },
@@ -47,14 +50,14 @@ export function sectionPages(section: SectionId): PageId[] {
 }
 
 // Every page of a section at one level; used by presets and the UI quick-set.
-export function fillSection(section: SectionId, level: Level): Permissions {
+function fillSection(section: SectionId, level: Level): Permissions {
   return Object.fromEntries(sectionPages(section).map((id) => [id, level]));
 }
 
 export const PRESETS: Record<string, Permissions> = {
   "Watchlist viewer": { watchlist: "view" },
   "Watchlist editor": { watchlist: "edit" },
-  "Launcher editor": fillSection("launcher", "edit"),
+  "Minecraft editor": fillSection("launcher", "edit"),
   "Bot viewer": fillSection("bot", "view"),
 };
 

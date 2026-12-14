@@ -23,23 +23,6 @@ export function getGravatarUrl(email: string, size = 64) {
   return `https://gravatar.com/avatar/${hash}?s=${size}&d=mp`;
 }
 
-export function toPublicUser(user: User): PublicUser {
-  return {
-    id: user.id,
-    email: user.email,
-    role: user.role,
-    permissions: user.permissions,
-    avatarUrl: getGravatarUrl(user.email),
-    displayName: user.displayName,
-    landingApp: user.landingApp,
-    theme: user.theme,
-    locale: user.locale,
-    timeZone: user.timeZone,
-    watchlistSort: user.watchlistSort,
-    watchlistStatus: user.watchlistStatus,
-  };
-}
-
 // Stored as `scrypt$N$r$p$salt$hash`. Legacy hashes are `salt:hash` (N=16384, r=8, p=1).
 // Params follow OWASP's scrypt minimum (N=2^15, r=8, p=3: ~32MB, fits Workers).
 const SCRYPT = { N: 32768, r: 8, p: 3 };
@@ -124,10 +107,6 @@ export function isCrossSiteRequest(headers: { get(name: string): string | null }
   } catch {
     return true; // "Origin: null" from sandboxed or opaque contexts
   }
-}
-
-export function isAuthorized(role: UserRole) {
-  return role === "admin" || role === "editor";
 }
 
 export function isAdminRole(role: UserRole): role is "admin" {
