@@ -1,4 +1,4 @@
-import { getResend } from "./resend";
+import { Resend } from "resend";
 
 interface BrandedEmail {
   to: string;
@@ -12,6 +12,13 @@ interface BrandedEmail {
   /** Paragraphs shown below the button; HTML. */
   outro: string;
   errorMessage: string;
+}
+
+// A Worker/serverless request is short-lived, so no client singleton.
+function getResend() {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error("Missing RESEND_API_KEY environment variable");
+  return new Resend(apiKey);
 }
 
 const p = "font-size:14px;line-height:24px";
