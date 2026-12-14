@@ -32,6 +32,11 @@ export function toPublicUser(user: User): PublicUser {
     avatarUrl: getGravatarUrl(user.email),
     displayName: user.displayName,
     landingApp: user.landingApp,
+    theme: user.theme,
+    locale: user.locale,
+    timeZone: user.timeZone,
+    watchlistSort: user.watchlistSort,
+    watchlistStatus: user.watchlistStatus,
   };
 }
 

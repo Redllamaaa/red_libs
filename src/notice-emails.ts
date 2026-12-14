@@ -32,3 +32,37 @@ export function sendInviteClaimedEmail(to: string, newUserEmail: string) {
     errorMessage: "Failed to send invite claimed email",
   });
 }
+
+// Not opt-in: an email change affects account recovery, so both addresses are told.
+export function sendEmailChangeVerifyEmail(newEmail: string, token: string, expiresAt: Date) {
+  return sendBrandedEmail({
+    to: newEmail,
+    subject: "Confirm your new Redllamaaa.uk email",
+    heading: "Confirm your new email address",
+    intro:
+      p("Someone asked to use this address for a Redllamaaa.uk account.") +
+      p("Click the button below to confirm. You'll be signed out everywhere and sign in with this address afterwards."),
+    buttonHref: `${SITE_URLS.home}/verify-email?token=${token}`,
+    buttonLabel: "Confirm Email",
+    outro: p(
+      `This link expires on: <strong>${expiresAt.toUTCString()}</strong>. If this wasn't you, ignore this email.`,
+      ";margin-top:3rem",
+    ),
+    errorMessage: "Failed to send email change confirmation",
+  });
+}
+
+export function sendEmailChangedEmail(oldEmail: string, newEmail: string) {
+  return sendBrandedEmail({
+    to: oldEmail,
+    subject: "Your Redllamaaa.uk email was changed",
+    heading: "Your email address was changed",
+    intro:
+      p(`The email for your Redllamaaa.uk account was changed to <strong>${escapeHtml(newEmail)}</strong>, and every session was signed out.`) +
+      p("If this wasn't you, reset your password now."),
+    buttonHref: `${SITE_URLS.home}/forgot-password`,
+    buttonLabel: "Reset Password",
+    outro: p("Sign in with the new address from now on.", ";margin-top:3rem"),
+    errorMessage: "Failed to send email changed notice",
+  });
+}

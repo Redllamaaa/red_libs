@@ -3,9 +3,9 @@
 import NextAuth from "next-auth";
 import { CredentialsSignin } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import { db } from "./db";
-import { users } from "./schema";
+import { userSessions, users } from "./schema";
 import {
   createPasswordHash,
   getBootstrapOwnerCredentials,
@@ -23,12 +23,40 @@ import { clientIp, isRateLimited } from "./rate-limit";
 
 const isProd = process.env.NODE_ENV === "production";
 
+const SESSION_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+// lastSeenAt is only rewritten when older than this, to keep reads cheap.
+const TOUCH_AFTER_MS = 10 * 60 * 1000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const LOGIN_LIMIT = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 // Surfaces as `code: "rate_limited"` from the client signIn() call.
 class LoginRateLimited extends CredentialsSignin {
   code = "rate_limited";
+}
+
+// Every token must carry the id of a user_sessions row, so each can be revoked.
+// Also drops this user's rows idle longer than a JWT lives; they're already dead.
+async function startSession(
+  userId: string,
+  sessionVersion: number,
+  ip: string | null,
+  userAgent: string | null,
+) {
+  await db
+    .delete(userSessions)
+    .where(
+      and(
+        eq(userSessions.userId, userId),
+        lt(userSessions.lastSeenAt, new Date(Date.now() - SESSION_MAX_AGE_MS)),
+      ),
+    );
+  const [row] = await db
+    .insert(userSessions)
+    .values({ userId, sessionVersion, ip, userAgent })
+    .returning({ id: userSessions.id });
+  return row.id;
 }
 
 function findUserByEmail(email: string) {
@@ -44,7 +72,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   secret: process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET,
   // JWTs can't be revoked individually (only via session_version), so keep them short.
-  session: { strategy: "jwt", maxAge: 14 * 24 * 60 * 60 },
+  session: { strategy: "jwt", maxAge: SESSION_MAX_AGE_MS / 1000 },
   pages: {
     signIn: "/login",
   },
@@ -78,6 +106,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const ip = clientIp(request.headers);
+        const agent = request.headers.get("user-agent")?.slice(0, 300) ?? null;
         if (!(await verifyTurnstileToken(captchaToken, ip))) {
           return null;
         }
@@ -102,7 +131,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             return null;
           }
 
-          return getOrCreateBootstrapUser(
+          const bootstrapUser = await getOrCreateBootstrapUser(
             email,
             password,
             async () => {
@@ -119,19 +148,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             },
             findUserByEmail,
           );
+          if (!bootstrapUser) return null;
+          return {
+            ...bootstrapUser,
+            sid: await startSession(bootstrapUser.id, bootstrapUser.sessionVersion, ip, agent),
+          };
         }
 
         if (!verifyPasswordHash(password, user.passwordHash)) {
           return null;
         }
 
-        // Upgrade legacy hashes while we hold the plaintext.
-        if (needsRehash(user.passwordHash)) {
-          await db
-            .update(users)
-            .set({ passwordHash: createPasswordHash(password) })
-            .where(eq(users.id, user.id));
-        }
+        // Upgrade legacy hashes while we hold the plaintext, and record the sign-in.
+        await db
+          .update(users)
+          .set({
+            ...(needsRehash(user.passwordHash) && {
+              passwordHash: createPasswordHash(password),
+            }),
+            lastSignInAt: new Date(),
+            lastSignInIp: ip,
+            lastSignInAgent: agent,
+          })
+          .where(eq(users.id, user.id));
 
         return {
           id: user.id,
@@ -139,6 +178,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role,
           permissions: user.permissions,
           sessionVersion: user.sessionVersion,
+          sid: await startSession(user.id, user.sessionVersion, ip, agent),
         };
       },
     }),
@@ -159,7 +199,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.permissions = token.permissions ?? {};
         session.user.displayName = token.displayName ?? null;
         session.user.landingApp = token.landingApp ?? null;
+        session.user.theme = token.theme ?? null;
+        session.user.locale = token.locale ?? null;
+        session.user.timeZone = token.timeZone ?? null;
+        session.user.watchlistSort = token.watchlistSort ?? null;
+        session.user.watchlistStatus = token.watchlistStatus ?? null;
       }
+      session.sessionId = token.sid;
       return session;
     },
     async jwt({ token, user }) {
@@ -169,6 +215,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = user.role;
         token.permissions = user.permissions;
         token.sessionVersion = user.sessionVersion;
+        token.sid = user.sid;
         return token;
       }
 
@@ -181,6 +228,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return null;
       }
 
+      // Tokens from before sessions existed carry no sid: they must sign in again.
+      if (typeof token.sid !== "string" || !UUID.test(token.sid)) return null;
+
       const [currentUser] = await db
         .select({
           email: users.email,
@@ -189,8 +239,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           sessionVersion: users.sessionVersion,
           displayName: users.displayName,
           landingApp: users.landingApp,
+          theme: users.theme,
+          locale: users.locale,
+          timeZone: users.timeZone,
+          watchlistSort: users.watchlistSort,
+          watchlistStatus: users.watchlistStatus,
+          sessionRowId: userSessions.id,
+          lastSeenAt: userSessions.lastSeenAt,
         })
         .from(users)
+        // No match = this device's session was revoked.
+        .leftJoin(
+          userSessions,
+          and(eq(userSessions.id, token.sid), eq(userSessions.userId, users.id)),
+        )
         .where(eq(users.id, token.sub))
         .limit(1);
 
@@ -201,11 +263,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return null;
       }
 
+      if (!currentUser.sessionRowId) return null; // revoked
+      if (Date.now() - (currentUser.lastSeenAt?.getTime() ?? 0) > TOUCH_AFTER_MS) {
+        await db
+          .update(userSessions)
+          .set({ lastSeenAt: new Date() })
+          .where(eq(userSessions.id, token.sid));
+      }
+
       token.email = currentUser.email;
       token.role = currentUser.role;
       token.permissions = currentUser.permissions;
       token.displayName = currentUser.displayName;
       token.landingApp = currentUser.landingApp;
+      token.theme = currentUser.theme;
+      token.locale = currentUser.locale;
+      token.timeZone = currentUser.timeZone;
+      token.watchlistSort = currentUser.watchlistSort;
+      token.watchlistStatus = currentUser.watchlistStatus;
       return token;
     },
   },

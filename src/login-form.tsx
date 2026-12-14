@@ -17,6 +17,8 @@ import {
 import { Field, FieldGroup } from "./ui/field";
 import { SITE_URLS } from "./sites";
 import type { PublicUser } from "./types";
+import { themeCookie } from "./prefs";
+import { useTheme } from "next-themes";
 import { useRouter } from "next/dist/client/components/navigation";
 
 export function LoginForm({
@@ -28,6 +30,7 @@ export function LoginForm({
   followLandingApp?: boolean;
 }) {
   const router = useRouter();
+  const { setTheme } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -71,10 +74,15 @@ export function LoginForm({
         return;
       }
 
+      // Also carries the saved theme to this site (ThemeSync reads the cookie).
+      const me = (await fetch("/api/auth/me")
+        .then((r) => r.json())
+        .catch(() => null)) as { user: PublicUser | null } | null;
+      if (me?.user?.theme) {
+        document.cookie = themeCookie(me.user.theme, location.hostname);
+        setTheme(me.user.theme);
+      }
       if (followLandingApp) {
-        const me = (await fetch("/api/auth/me")
-          .then((r) => r.json())
-          .catch(() => null)) as { user: PublicUser | null } | null;
         const app = me?.user?.landingApp;
         if (app && app !== "home") {
           window.location.href = SITE_URLS[app];
