@@ -30,6 +30,8 @@ export const PAGES = {
   "launcher.server": { section: "launcher", label: "Server status" },
   // Gates only the restart button on the server page.
   "launcher.restart": { section: "launcher", label: "Restart server" },
+  // Gates running RCON commands from the console on the server page. Equivalent to operator access: grant sparingly.
+  "launcher.console": { section: "launcher", label: "Server console commands" },
   "launcher.distribution": { section: "launcher", label: "Distribution" },
   "launcher.changelog": { section: "launcher", label: "Changelog" },
   "launcher.backgrounds": { section: "launcher", label: "Backgrounds" },
@@ -57,7 +59,8 @@ function fillSection(section: SectionId, level: Level): Permissions {
 export const PRESETS: Record<string, Permissions> = {
   "Watchlist viewer": { watchlist: "view" },
   "Watchlist editor": { watchlist: "edit" },
-  "Minecraft editor": fillSection("launcher", "edit"),
+  // Command access is operator-level, so it is never part of a preset: grant "launcher.console" by hand.
+  "Minecraft editor": Object.fromEntries(Object.entries(fillSection("launcher", "edit")).filter(([id]) => id !== "launcher.console")),
   "Bot viewer": fillSection("bot", "view"),
 };
 

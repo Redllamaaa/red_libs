@@ -5,8 +5,8 @@ import { PAGES, SECTIONS, PRESETS, can, parsePermissions, sectionPages } from ".
 const user = (role, permissions = {}) => ({ role, permissions });
 const pageIds = Object.keys(PAGES);
 
-test("registry has the 17 dashboard pages, each in a known section", () => {
-  assert.equal(pageIds.length, 17);
+test("registry has the 18 dashboard pages, each in a known section", () => {
+  assert.equal(pageIds.length, 18);
   for (const p of Object.values(PAGES)) assert.ok(Object.hasOwn(SECTIONS, p.section));
   assert.deepEqual(sectionPages("bot").sort(), pageIds.filter((id) => id.startsWith("bot.")).sort());
 });
@@ -57,4 +57,9 @@ test("parsePermissions rejects inherited object keys, not just unknown names", (
   assert.equal(parsePermissions({ toString: "view" }), null);
   assert.equal(parsePermissions({ constructor: "edit" }), null);
   assert.equal(parsePermissions(JSON.parse('{"__proto__":"view"}')), null);
+});
+
+test("Minecraft editor preset does not grant console commands", () => {
+  assert.equal(PRESETS["Minecraft editor"]["launcher.console"], undefined);
+  assert.equal(PRESETS["Minecraft editor"]["launcher.restart"], "edit");
 });
