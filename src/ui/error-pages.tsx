@@ -4,29 +4,47 @@ import Link from "next/link";
 
 import { Button } from "./button";
 
-const MAIN = "flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center";
-
-/** Body for app/error.tsx: `<ErrorPage error={error} retry={retry} />`. */
-export function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className={MAIN}>
-      <h1 className="text-lg font-medium">Something went wrong</h1>
-      <p className="max-w-md text-sm text-muted-foreground">
-        {error.digest ? `Reference: ${error.digest}` : "An unexpected error occurred."}
-      </p>
-      <Button onClick={() => retry()}>Try again</Button>
+    <main id="main" className="flex min-h-svh items-center justify-center p-6 sm:p-10">
+      <div className="w-full max-w-md border-l-4 border-primary pl-6 sm:pl-8">
+        <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        {children}
+      </div>
     </main>
   );
 }
 
-/** Body for app/not-found.tsx. */
-export function NotFoundPage({ homeLabel = "Back home" }: { homeLabel?: string }) {
+const HOME = <Button variant="outline" size="lg" nativeButton={false} render={<Link href="/" />}>Go to home</Button>;
+
+/** Body for app/error.tsx: `<ErrorPage error={error} retry={retry} />`. */
+export function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
-    <main className={MAIN}>
-      <h1 className="text-lg font-medium">Page not found</h1>
-      <Link href="/" className="text-sm underline underline-offset-4">
-        {homeLabel}
-      </Link>
-    </main>
+    <Shell title="Something went wrong">
+      <p className="mt-3 text-sm/relaxed text-muted-foreground">
+        This page failed to load. Try again. If it keeps happening, include the reference below when you report it.
+      </p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button size="lg" onClick={() => retry()}>Try again</Button>
+        {HOME}
+      </div>
+      {error.digest && (
+        <p className="mt-8 border-t pt-3 text-xs text-muted-foreground">
+          Reference <code className="font-mono text-foreground select-all">{error.digest}</code>
+        </p>
+      )}
+    </Shell>
+  );
+}
+
+/** Body for app/not-found.tsx. */
+export function NotFoundPage() {
+  return (
+    <Shell title="This page doesn't exist">
+      <p className="mt-3 text-sm/relaxed text-muted-foreground">
+        The link may be old or mistyped. Check the address, or head back to the start.
+      </p>
+      <div className="mt-6">{HOME}</div>
+    </Shell>
   );
 }
