@@ -8,6 +8,15 @@ updates:
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # devDependencies mirror the peer pins; move them by hand with the peers during a libs release.
+      # next: stay on the lowest minor an app runs (red_dashboard pinned 16.4.6, 16.5.x breaks OpenNext on Workers).
+      - dependency-name: "next"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # next-auth: peer is an exact beta pin shared by all three apps.
+      - dependency-name: "next-auth"
+      # drizzle-orm: 0.x minors are breaking and fall outside the ^0.45 peer range.
+      - dependency-name: "drizzle-orm"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       next-and-react:
         patterns:
