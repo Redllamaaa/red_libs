@@ -23,8 +23,18 @@ updates:
           - "next"
           - "react"
           - "react-dom"
+      # Every dep here is a devDependency, so keep the runtime peer libs (auth, db, email, UI)
+      # out of the catch-all group: each gets its own PR and its own review.
       dev-dependencies:
         dependency-type: "development"
+        exclude-patterns:
+          - "next-auth"
+          - "drizzle-orm"
+          - "@neondatabase/serverless"
+          - "resend"
+          - "@base-ui/react"
+          - "@marsidev/react-turnstile"
+          - "next-themes"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
