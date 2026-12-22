@@ -82,6 +82,8 @@ export const invites = pgTable("invites", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: text("email").notNull(),
   role: userRoleEnum("role").notNull().default("viewer"),
+  // What the account gets when the invite is accepted. Null = the role's usual access.
+  permissions: jsonb("permissions").$type<Permissions>(),
   tokenHash: text("token_hash").notNull().unique(),
   emailStatus: text("email_status", {
     enum: ["pending", "sent", "failed"],

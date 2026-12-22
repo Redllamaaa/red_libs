@@ -84,3 +84,12 @@ export function parsePermissions(input: unknown): Permissions | null {
   }
   return out;
 }
+
+// Never granted by an invite: whoever holds the link can claim it, and this is operator access to the server.
+export const NOT_BY_INVITE: PermissionKey[] = ["launcher.console"];
+
+// parsePermissions for an invite; also null if it asks for anything in NOT_BY_INVITE.
+export function parseInvitePermissions(input: unknown): Permissions | null {
+  const permissions = parsePermissions(input);
+  return permissions && !NOT_BY_INVITE.some((key) => key in permissions) ? permissions : null;
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PAGES, SECTIONS, PRESETS, can, parsePermissions, sectionPages } from "../src/permissions.ts";
+import { PAGES, SECTIONS, PRESETS, can, parsePermissions, sectionPages, parseInvitePermissions } from "../src/permissions.ts";
 
 const user = (role, permissions = {}) => ({ role, permissions });
 const pageIds = Object.keys(PAGES);
@@ -62,4 +62,12 @@ test("parsePermissions rejects inherited object keys, not just unknown names", (
 test("Minecraft editor preset does not grant console commands", () => {
   assert.equal(PRESETS["Minecraft editor"]["launcher.console"], undefined);
   assert.equal(PRESETS["Minecraft editor"]["launcher.restart"], "edit");
+});
+
+test("invites can grant pages but never server console commands", () => {
+  assert.deepEqual(parseInvitePermissions({ watchlist: "edit", "bot.status": "view" }), { watchlist: "edit", "bot.status": "view" });
+  assert.deepEqual(parseInvitePermissions({}), {});
+  assert.equal(parseInvitePermissions({ "launcher.console": "view" }), null);
+  assert.equal(parseInvitePermissions({ management: "edit" }), null);
+  assert.equal(parseInvitePermissions(null), null);
 });
