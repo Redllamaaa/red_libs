@@ -59,9 +59,9 @@ export function sendEmailChangedEmail(oldEmail: string, newEmail: string) {
     heading: "Your email address was changed",
     intro:
       p(`The email for your Redllamaaa.uk account was changed to <strong>${escapeHtml(newEmail)}</strong>, and every session was signed out.`) +
-      p("If this wasn't you, reset your password now."),
-    buttonHref: `${SITE_URLS.home}/forgot-password`,
-    buttonLabel: "Reset Password",
+      p("If this wasn't you, contact me straight away. A password reset won't work from this address, because the account now uses the new one."),
+    buttonHref: "mailto:contact@redllamaaa.uk?subject=My%20email%20was%20changed",
+    buttonLabel: "Report This Change",
     outro: p("Sign in with the new address from now on.", ";margin-top:3rem"),
     errorMessage: "Failed to send email changed notice",
   });
