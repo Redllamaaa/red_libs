@@ -37,7 +37,7 @@ export const PAGES = {
   "launcher.backgrounds": { section: "launcher", label: "Backgrounds" },
   "cdn.objects": { section: "cdn", label: "R2 objects" },
   "cdn.upload": { section: "cdn", label: "Upload files" },
-  "root.object-editor": { section: "root", label: "Object editor" },
+  "root.object-editor": { section: "root", label: "Home page" },
   "stats.watchlist": { section: "stats", label: "Watchlist stats" },
 } as const satisfies Record<string, { section: SectionId; label: string }>;
 
