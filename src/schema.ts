@@ -118,5 +118,4 @@ export const rateLimitBuckets = pgTable(
 );
 
 export type User = typeof users.$inferSelect;
-export type UserSession = typeof userSessions.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
