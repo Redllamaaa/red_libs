@@ -19,7 +19,7 @@ import { SITE_URLS } from "./sites";
 import type { PublicUser } from "./types";
 import { themeCookie } from "./prefs";
 import { useTheme } from "next-themes";
-import { useRouter } from "next/dist/client/components/navigation";
+import { useRouter } from "next/navigation";
 
 export function LoginForm({
   className,
@@ -33,6 +33,7 @@ export function LoginForm({
   const { setTheme } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -67,7 +68,9 @@ export function LoginForm({
         setError(
           result.code === "rate_limited"
             ? "Too many login attempts. Please wait 15 minutes and try again."
-            : "The email address or password you entered is incorrect. Please check your credentials and try again.",
+            : result.code === "captcha_failed"
+              ? "The \"are you human\" check didn't go through. Wait for it to finish again, then retry."
+              : "The email address or password you entered is incorrect. Please check your credentials and try again.",
         );
         turnstileRef.current?.reset();
         setCaptchaToken(null);
@@ -81,6 +84,11 @@ export function LoginForm({
       if (me?.user?.theme) {
         document.cookie = themeCookie(me.user.theme, location.hostname);
         setTheme(me.user.theme);
+      }
+      // Shown in place of a page that needs a sign-in (unauthorized.tsx): load that page now.
+      if (location.pathname !== "/login") {
+        location.reload();
+        return;
       }
       if (followLandingApp) {
         const app = me?.user?.landingApp;
@@ -125,16 +133,26 @@ export function LoginForm({
               </Field>
               <Field>
                 <div className="flex items-center"></div>
-                <FloatingInput
-                  id="password"
-                  label="Password"
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  required
-                  className={cn(error && "border-red-500 focus:border-red-500")}
-                />
+                <div className="relative">
+                  <FloatingInput
+                    id="password"
+                    label="Password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    required
+                    className={cn("pr-16", error && "border-red-500 focus:border-red-500")}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 rounded-lg px-4 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
                 <a
                   href="https://redllamaaa.uk/forgot-password"
                   className="ml-auto text-sm underline-offset-4 hover:underline"

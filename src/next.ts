@@ -36,6 +36,11 @@ class LoginRateLimited extends CredentialsSignin {
   code = "rate_limited";
 }
 
+// The captcha is checked before the account is looked up, so this says nothing about whether one exists.
+class LoginCaptchaFailed extends CredentialsSignin {
+  code = "captcha_failed";
+}
+
 // Every token must carry the id of a user_sessions row, so each can be revoked.
 // Also drops this user's rows idle longer than a JWT lives; they're already dead.
 async function startSession(
@@ -108,7 +113,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const ip = clientIp(request.headers);
         const agent = request.headers.get("user-agent")?.slice(0, 300) ?? null;
         if (!(await verifyTurnstileToken(captchaToken, ip))) {
-          return null;
+          throw new LoginCaptchaFailed();
         }
 
         // Counted before the user lookup so unknown emails and the bootstrap
