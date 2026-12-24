@@ -106,13 +106,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = (credentials?.password as string) ?? "";
         const captchaToken = (credentials?.captchaToken as string) ?? "";
 
-        if (!email || !password || !captchaToken) {
+        if (!email || !password) {
           return null;
         }
 
         const ip = clientIp(request.headers);
         const agent = request.headers.get("user-agent")?.slice(0, 300) ?? null;
-        if (!(await verifyTurnstileToken(captchaToken, ip))) {
+        if (!captchaToken || !(await verifyTurnstileToken(captchaToken, ip))) {
           throw new LoginCaptchaFailed();
         }
 
