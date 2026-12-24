@@ -21,6 +21,9 @@ import { themeCookie } from "./prefs";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 
+const WRONG_LOGIN =
+  "The email address or password you entered is incorrect. Please check your credentials and try again.";
+
 export function LoginForm({
   className,
   followLandingApp = false,
@@ -70,7 +73,7 @@ export function LoginForm({
             ? "Too many login attempts. Please wait 15 minutes and try again."
             : result.code === "captcha_failed"
               ? "The \"are you human\" check didn't go through. Wait for it to finish again, then retry."
-              : "The email address or password you entered is incorrect. Please check your credentials and try again.",
+              : WRONG_LOGIN,
         );
         turnstileRef.current?.reset();
         setCaptchaToken(null);
@@ -142,7 +145,7 @@ export function LoginForm({
                     onChange={(event) => setPassword(event.target.value)}
                     autoComplete="current-password"
                     required
-                    className={cn("pr-16", error && "border-red-500 focus:border-red-500")}
+                    className={cn("pr-16", error === WRONG_LOGIN && "border-red-500 focus:border-red-500")}
                   />
                   <button
                     type="button"
