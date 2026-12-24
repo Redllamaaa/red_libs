@@ -48,3 +48,15 @@ export function NotFoundPage() {
     </Shell>
   );
 }
+
+/** Body for app/forbidden.tsx: signed in, but without access to this page. */
+export function ForbiddenPage() {
+  return (
+    <Shell title="You don't have access">
+      <p className="mt-3 text-sm/relaxed text-muted-foreground">
+        Your account can&apos;t open this page. If you think it should, ask Redllamaaa for access.
+      </p>
+      <div className="mt-6">{HOME}</div>
+    </Shell>
+  );
+}
