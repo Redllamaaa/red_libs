@@ -21,6 +21,18 @@ function getResend() {
   return new Resend(apiKey);
 }
 
+// Emails go out before we know the reader's settings, so they always use UK dates and time.
+export const emailDate = (date: Date) =>
+  `${date.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" })} (UK time)`;
+
+// Our own paragraphs as plain text: tags out, escaped characters (&#38;) back in.
+const toText = (html: string) =>
+  html
+    .replaceAll("</p>", "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .trim();
+
 const p = "font-size:14px;line-height:24px";
 
 // Shared black/white shell for every transactional email.
@@ -29,6 +41,7 @@ export async function sendBrandedEmail(e: BrandedEmail) {
     from: process.env.MAIL_NOREPLY ?? "Redllamaaa <noreply@redllamaaa.uk>",
     to: e.to,
     subject: e.subject,
+    text: `${[toText(e.heading), toText(e.intro), `${e.buttonLabel}:\n${e.buttonHref}`, toText(e.outro)].join("\n\n")}\n`,
     html: `<!DOCTYPE html>
 <html lang="en" dir="ltr">
   <head><meta charset="UTF-8" /><title>${e.subject}</title></head>

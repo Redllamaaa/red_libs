@@ -1,5 +1,5 @@
 import { SITE_URLS } from "./sites";
-import { emailParagraph as p, sendBrandedEmail } from "./branded-email";
+import { emailDate, emailParagraph as p, sendBrandedEmail } from "./branded-email";
 
 interface SendInviteEmailProps {
   email: string;
@@ -25,7 +25,7 @@ export function sendInviteEmail({
     buttonLabel: "Accept Invite",
     outro:
       p(
-        `This invitation expires on: <strong>${expiresAt.toLocaleDateString()}</strong>`,
+        `This invitation expires on <strong>${emailDate(expiresAt)}</strong>.`,
         ";margin-top:3rem",
       ) + p("If you did not expect this email, you can ignore it."),
     errorMessage: "Failed to send invite email",

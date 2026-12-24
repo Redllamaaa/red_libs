@@ -1,4 +1,4 @@
-import { emailParagraph as p, sendBrandedEmail } from "./branded-email";
+import { emailDate, emailParagraph as p, sendBrandedEmail } from "./branded-email";
 import { SITE_URLS } from "./sites";
 
 interface SendPasswordResetEmailProps {
@@ -23,7 +23,7 @@ export function sendPasswordResetEmail({
     buttonLabel: "Reset Password",
     outro:
       p(
-        `This link expires on: <strong>${expiresAt.toLocaleDateString()} at ${expiresAt.toLocaleTimeString()}</strong>`,
+        `This link expires on <strong>${emailDate(expiresAt)}</strong>.`,
         ";margin-top:3rem",
       ) +
       p(

@@ -1,5 +1,5 @@
 // Opt-in notices; users toggle them on redllamaaa.uk/settings.
-import { emailParagraph as p, sendBrandedEmail } from "./branded-email";
+import { emailDate, emailParagraph as p, sendBrandedEmail } from "./branded-email";
 import { SITE_URLS } from "./sites";
 
 const escapeHtml = (s: string) =>
@@ -45,7 +45,7 @@ export function sendEmailChangeVerifyEmail(newEmail: string, token: string, expi
     buttonHref: `${SITE_URLS.home}/verify-email?token=${token}`,
     buttonLabel: "Confirm Email",
     outro: p(
-      `This link expires on: <strong>${expiresAt.toUTCString()}</strong>. If this wasn't you, ignore this email.`,
+      `This link expires on <strong>${emailDate(expiresAt)}</strong>. If this wasn't you, ignore this email.`,
       ";margin-top:3rem",
     ),
     errorMessage: "Failed to send email change confirmation",
