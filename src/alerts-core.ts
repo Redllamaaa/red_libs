@@ -51,7 +51,8 @@ export function redact(text: string): string {
 
 // ponytail: a list of known messages; add to it when a serious error arrives without a ping.
 // Ignored: login typos, and requests to made-up login addresses, which anyone can send.
-const IGNORE = [/\[auth\]\[error\]\s*(CredentialsSignin|UnknownAction|MissingCSRF)/, /\[auth\]\[details\]/, /^\s*at .+:\d+:\d+/];
+// JWTSessionError only says "Read more at": the reason follows as [auth][cause], which does alert.
+const IGNORE = [/\[auth\]\[error\]\s*(CredentialsSignin|UnknownAction|MissingCSRF|JWTSessionError)/, /\[auth\]\[details\]/, /^\s*at .+:\d+:\d+/];
 // Auth.js logs a failed session lookup as the query's stack, without the reason, so that counts as the database too.
 const DB_DOWN =
   /Error connecting to database|DATABASE_URL is not set|password authentication failed|exceeded the .*quota|Server error \(HTTP status 5|\[auth\]\[cause\][\s\S]*Failed query/i;

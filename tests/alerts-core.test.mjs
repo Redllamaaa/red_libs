@@ -33,7 +33,8 @@ test("severity", () => {
   is("\x1b[31m[auth][error]\x1b[0m CredentialsSignin: Read more", "ignore");
   is("[auth][details]: {}", "ignore");
   is("    at foo (file.js:1:1)", "ignore");
-  is("\x1b[31m[auth][error]\x1b[0m JWTSessionError: bad cookie", "quiet");
+  is("\x1b[31m[auth][error]\x1b[0m JWTSessionError: Read more at https://errors.authjs.dev", "ignore"); // its cause is logged next
+  is("\x1b[31m[auth][cause]\x1b[0m: az: Invalid Compact JWE", "quiet");
   is("Failed query: select nope column does not exist", "quiet");
   is("TMDb search failed: 500", "quiet");
   // Neon down for someone signed in: Auth.js logs only the failed query's stack, not its cause.
