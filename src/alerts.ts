@@ -67,6 +67,8 @@ async function send(source: string, text: string, route?: string) {
       const severity = classify(text);
       const action = await decide(fingerprint(source, text), severity, limiter);
       if (action === "skip") return;
+      // Whatever goes wrong, at most 20 silent messages per window from each app. Pings always go through.
+      if (action === "post" && (await limiter([`alert:total:${source}`], 20, WINDOW_MS))) return;
       const title = text.split("\n")[0];
       await postAlert({
         source,

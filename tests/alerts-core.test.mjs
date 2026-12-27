@@ -36,11 +36,36 @@ test("severity", () => {
   is("\x1b[31m[auth][error]\x1b[0m JWTSessionError: bad cookie", "quiet");
   is("Failed query: select nope column does not exist", "quiet");
   is("TMDb search failed: 500", "quiet");
+  // Neon down for someone signed in: Auth.js logs only the failed query's stack, not its cause.
+  is("\x1b[31m[auth][cause]\x1b[0m: Error: Failed query: select 1", "ping");
+  is("NeonDbError: Server error (HTTP status 500): x", "ping");
+  // Anyone can trigger these from outside.
+  is("[auth][error] UnknownAction: Cannot parse action at /api/auth/xa", "ignore");
+  is("[auth][error] MissingCSRF: CSRF token was missing", "ignore");
 });
 
 test("the same error with different ids groups together", () => {
   assert.equal(fingerprint("Bot", "Failed reminder 12"), fingerprint("Bot", "Failed reminder 99"));
   assert.notEqual(fingerprint("Bot", "x"), fingerprint("Website", "x"));
+});
+
+test("a database outage is one alert per site, whichever query fails", () => {
+  const down = (q) => fingerprint("Website", `Failed query: ${q} Error connecting to database: fetch failed`);
+  assert.equal(down("select a"), down("select b"));
+});
+
+test("query values inside logged objects are dropped", () => {
+  const err = Object.assign(new Error("Failed query: x\nparams: Smith"), { params: ["Smith"] });
+  const text = describe(["x", { error: err, params: ["Smith"] }]);
+  assert.match(text, /Failed query/);
+  assert.doesNotMatch(text, /Smith/);
+});
+
+test("short IPv6 is removed, times are kept, and huge text is quick", () => {
+  assert.equal(redact("from 2a00:23c7::1 at 12:30:45"), "from [ip] at 12:30:45");
+  const started = performance.now();
+  redact("a".repeat(200_000));
+  assert.ok(performance.now() - started < 1000);
 });
 
 test("only pings mention, and only the given user", () => {

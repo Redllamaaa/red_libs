@@ -78,3 +78,9 @@ test("errors logged while sending don't loop", async () => {
   await settle();
   assert.equal(calls, 1);
 });
+
+test("a stream of different errors is capped", async () => {
+  for (let i = 0; i < 40; i++) console.error(`flood ${String.fromCharCode(97 + (i % 26)).repeat(i + 1)}`);
+  await settle();
+  assert.ok(sent.length >= 10 && sent.length <= 20, String(sent.length));
+});

@@ -10,6 +10,7 @@ export type Alert = {
 };
 
 const MAX_TEXT = 1500;
+const strip = (text: string) => text.replace(/\x1b\[\d+m/g, ""); // terminal colours
 const COLORS = { bad: 0xdc2626, warn: 0xf59e0b, ok: 0x16a34a };
 const WEBHOOK = /^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 
@@ -18,7 +19,9 @@ const dropParams = (text: string) => text.replace(/^\s*params:[\s\S]*$/im, "");
 
 // drizzle hides the real reason in `cause`, so follow the chain.
 function one(value: unknown): string {
-  if (!(value instanceof Error)) return typeof value === "string" ? value : (JSON.stringify(value) ?? String(value));
+  if (typeof value === "string") return value;
+  if (!(value instanceof Error))
+    return JSON.stringify(value, (k, v) => (k === "params" ? undefined : v instanceof Error ? one(v) : v)) ?? String(value);
   return `${value.name}: ${dropParams(value.message)}${value.cause ? `\n${one(value.cause)}` : ""}`;
 }
 
@@ -31,7 +34,7 @@ export function describe(args: unknown[]): string {
 }
 
 export function redact(text: string): string {
-  return dropParams(text.replace(/\x1b\[\d+m/g, ""))
+  return dropParams(strip(text.slice(0, 10_000))) // cut first: the patterns are slow on huge text
     .replace(/https:\/\/\S*\/api\/webhooks\/\S+/gi, "[webhook]")
     .replace(/\b[a-z][a-z\d+.-]*:\/\/[^\s/@]+@\S+/gi, "[url]")
     .replace(/(https?:\/\/[^\s?#]+)[?#]\S*/gi, "$1")
@@ -39,6 +42,7 @@ export function redact(text: string): string {
     .replace(/[^\s@"'<>(),=:]+@[^\s@"'<>(),]+\.[a-z]{2,}/gi, "[email]")
     .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[ip]")
     .replace(/\b(?:[\da-f]{1,4}:){3,7}(?::?[\da-f]{1,4})+\b/gi, "[ip]")
+    .replace(/\b(?:[\da-f]{1,4}:){1,6}:(?:[\da-f]{1,4}(?::[\da-f]{1,4}){0,5})?/gi, "[ip]")
     .replace(/\bscrypt\$\S+/g, "[hash]")
     .replace(/[\w-]{32,}/g, "[secret]")
     .trim()
@@ -46,21 +50,26 @@ export function redact(text: string): string {
 }
 
 // ponytail: a list of known messages; add to it when a serious error arrives without a ping.
-const IGNORE = [/\[auth\]\[error\]\s*CredentialsSignin/, /\[auth\]\[details\]/, /^\s*at .+:\d+:\d+/];
+// Ignored: login typos, and requests to made-up login addresses, which anyone can send.
+const IGNORE = [/\[auth\]\[error\]\s*(CredentialsSignin|UnknownAction|MissingCSRF)/, /\[auth\]\[details\]/, /^\s*at .+:\d+:\d+/];
+// Auth.js logs a failed session lookup as the query's stack, without the reason, so that counts as the database too.
+const DB_DOWN =
+  /Error connecting to database|DATABASE_URL is not set|password authentication failed|exceeded the .*quota|Server error \(HTTP status 5|\[auth\]\[cause\][\s\S]*Failed query/i;
 const PING = [
-  /Error connecting to database|DATABASE_URL is not set|password authentication failed|exceeded the .*quota/i,
+  DB_DOWN,
   /Resend failed|RESEND_API_KEY/,
   /\[auth\]\[error\]\s*(CallbackRouteError|MissingSecret)/,
 ];
 
 export function classify(text: string): Severity {
-  const plain = text.replace(/\x1b\[\d+m/g, "");
+  const plain = strip(text);
   if (IGNORE.some((r) => r.test(plain))) return "ignore";
   return PING.some((r) => r.test(plain)) ? "ping" : "quiet";
 }
 
 export const fingerprint = (source: string, text: string) =>
-  `${source}:${redact(text).replace(/[\da-f]{8}-[\da-f-]{27}|\d+/gi, "#").slice(0, 200)}`;
+  // Every query fails when the database is down: one alert, not one per query.
+  DB_DOWN.test(strip(text)) ? `${source}:database` : `${source}:${redact(text).replace(/[\da-f]{8}-[\da-f-]{27}|\d+/gi, "#").slice(0, 200)}`;
 
 export function buildMessage(alert: Alert, userId?: string) {
   const ping = alert.ping && !!userId;
