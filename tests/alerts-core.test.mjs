@@ -79,3 +79,12 @@ test("only pings mention, and only the given user", () => {
   assert.ok(!quiet.content);
   assert.deepEqual(quiet.allowed_mentions, { parse: [] });
 });
+
+test("the title isn't repeated in the message", () => {
+  const body = (title, detail) => buildMessage({ source: "Website", title, detail, ping: false, tone: "warn" }).embeds[0].description;
+  assert.equal(body("failed: x", "failed: x"), undefined);
+  assert.equal(body("failed: x", "/route\nfailed: x\ncause"), "/route\ncause");
+  assert.equal(body("10 times in 10 minutes: failed: x", "failed: x"), undefined);
+  const long = "word ".repeat(80).trim(); // cut in the title, so the message keeps it whole
+  assert.equal(body(long, long), long);
+});

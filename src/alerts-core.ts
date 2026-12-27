@@ -73,14 +73,17 @@ export const fingerprint = (source: string, text: string) =>
 
 export function buildMessage(alert: Alert, userId?: string) {
   const ping = alert.ping && !!userId;
+  const title = redact(alert.title).slice(0, 256);
+  // Leave out lines the title already shows.
+  const detail = redact(alert.detail ?? "").split("\n").filter((line) => !title.endsWith(line)).join("\n");
   return {
     username: alert.source,
     ...(ping && { content: `<@${userId}>` }), // mentions inside embeds don't notify
     allowed_mentions: ping ? { users: [userId] } : { parse: [] },
     embeds: [
       {
-        title: redact(alert.title).slice(0, 256),
-        description: alert.detail && redact(alert.detail),
+        title,
+        description: detail || undefined,
         url: alert.url,
         color: COLORS[alert.tone],
         timestamp: new Date().toISOString(),

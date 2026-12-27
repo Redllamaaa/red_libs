@@ -49,7 +49,7 @@ test("console.error still prints, and sends one alert", async () => {
   await settle();
   assert.equal(printed.length, 1);
   assert.equal(sent.length, 1);
-  assert.match(sent[0].embeds[0].description, /TMDb failed: Error: one/);
+  assert.match(sent[0].embeds[0].title, /TMDb failed: Error: one/);
 });
 
 test("nothing is sent without a webhook", async () => {
