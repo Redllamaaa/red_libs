@@ -43,6 +43,7 @@ test("severity", () => {
   // Anyone can trigger these from outside.
   is("[auth][error] UnknownAction: Cannot parse action at /api/auth/xa", "ignore");
   is("[auth][error] MissingCSRF: CSRF token was missing", "ignore");
+  is("[auth][error] InvalidProvider: Callback for provider type (credentials) is not supported", "ignore");
 });
 
 test("the same error with different ids groups together", () => {
