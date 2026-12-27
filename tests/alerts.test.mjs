@@ -6,6 +6,8 @@ import "./hooks.mjs";
 globalThis.testDb = new Proxy({}, { get: () => { throw new Error("db down"); } });
 const { decide, installAlerts, memoryLimiter, requestErrorReporter, resilient } = await import("../src/alerts.ts");
 
+const { workAsyncStorage } = await import("next/dist/server/app-render/work-async-storage.external");
+
 const HOOK = "https://discord.com/api/webhooks/1/tok";
 const context = { routePath: "/invite/[token]" };
 const settle = () => new Promise((r) => setTimeout(r, 80));
@@ -77,6 +79,32 @@ test("errors logged while sending don't loop", async () => {
   console.error("three");
   await settle();
   assert.equal(calls, 1);
+});
+
+const on = async (route, message) => {
+  workAsyncStorage.run({ route }, () => console.error(message));
+  await settle();
+  return sent.at(-1).embeds[0];
+};
+
+test("a logged error links to the page it happened on", async () => {
+  const embed = await on("/launcher", "location one");
+  assert.equal(embed.url, "https://redllamaaa.uk/launcher");
+  assert.equal(embed.description, "Page: https://redllamaaa.uk/launcher");
+});
+
+test("routes that can't be opened are named, not linked", async () => {
+  const page = await on("/invite/[token]", "location two");
+  assert.equal(page.url, undefined);
+  assert.equal(page.description, "Page: redllamaaa.uk/invite/[token]");
+  const api = await on("/api/auth/reset-password", "location three");
+  assert.equal(api.url, undefined);
+  assert.equal(api.description, "Page: redllamaaa.uk/api/auth/reset-password");
+});
+
+test("an uncaught error's file path becomes its address", async () => {
+  await report(new Error("location four"), {}, { routePath: "/(site)/settings/page" });
+  assert.equal(sent[0].embeds[0].url, "https://redllamaaa.uk/settings");
 });
 
 test("a stream of different errors is capped", async () => {

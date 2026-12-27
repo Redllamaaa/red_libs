@@ -1,9 +1,12 @@
 // Sends an app's server errors to Discord. Use from instrumentation.ts; does nothing without DISCORD_ALERT_WEBHOOK.
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Instrumentation } from "next";
+import { workAsyncStorage } from "next/dist/server/app-render/work-async-storage.external";
 import { after } from "next/server";
+import { normalizeAppPath } from "next/dist/shared/lib/router/utils/app-paths";
 import { classify, describe, fingerprint, postAlert, type Severity } from "./alerts-core";
 import { isRateLimited } from "./rate-limit";
+import { SITE_URLS } from "./sites";
 
 type Limiter = typeof isRateLimited;
 const WINDOW_MS = 10 * 60_000;
@@ -60,6 +63,15 @@ const limiter = resilient(isRateLimited);
 const sending = new AsyncLocalStorage<true>(); // errors logged by the alert code itself are not alerts
 const reported = new WeakSet<object>(); // Next logs an uncaught error and passes it to onRequestError too
 
+const SITES: Record<string, string> = { Website: SITE_URLS.home, Dashboard: SITE_URLS.dashboard, Watchlist: SITE_URLS.watchlist };
+
+// The route pattern only ("/invite/[token]"): real paths can hold invite and reset tokens.
+function locate(source: string, route: string) {
+  const address = `${SITES[source] ?? ""}${normalizeAppPath(route)}`;
+  const opens = address.startsWith("https://") && !/\[|\/api\/|\/_/.test(address);
+  return { line: `Page: ${opens ? address : address.replace("https://", "")}`, url: opens ? address : undefined };
+}
+
 async function send(source: string, text: string, route?: string) {
   if (!process.env.DISCORD_ALERT_WEBHOOK) return;
   await sending.run(true, async () => {
@@ -70,10 +82,12 @@ async function send(source: string, text: string, route?: string) {
       // Whatever goes wrong, at most 20 silent messages per window from each app. Pings always go through.
       if (action === "post" && (await limiter([`alert:total:${source}`], 20, WINDOW_MS))) return;
       const title = text.split("\n")[0];
+      const where = route ? locate(source, route) : undefined;
       await postAlert({
         source,
         title: action === "ping" && severity === "quiet" ? `10 times in 10 minutes: ${title}` : title,
-        detail: route ? `${route}\n${text}` : text,
+        detail: where ? `${where.line}\n${text}` : text,
+        url: where?.url,
         ping: action === "ping",
         tone: action === "ping" ? "bad" : "warn",
       });
@@ -93,9 +107,10 @@ export function installAlerts(source: string) {
   console.error = (...args: unknown[]) => {
     original(...args);
     if (sending.getStore()) return;
+    const route = workAsyncStorage.getStore()?.route; // read now: it may be gone by the time this sends
     const run = () => {
       if (args.some((a) => a instanceof Error && reported.has(a))) return;
-      return send(source, describe(args));
+      return send(source, describe(args), route);
     };
     try {
       after(run); // keeps the Worker or function alive until it is sent, without delaying the response
@@ -110,6 +125,5 @@ export const requestErrorReporter =
   (source: string): Instrumentation.onRequestError =>
   async (error, _request, context) => {
     if (error instanceof Error) reported.add(error);
-    // The route pattern only: real paths can hold invite and reset tokens.
     await send(source, describe([error]), context.routePath);
   };
