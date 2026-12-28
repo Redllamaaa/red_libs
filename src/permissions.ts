@@ -32,6 +32,7 @@ export const PAGES = {
   "launcher.restart": { section: "launcher", label: "Restart server" },
   // Gates running RCON commands from the console on the server page. Equivalent to operator access: grant sparingly.
   "launcher.console": { section: "launcher", label: "Server console commands" },
+  // The launcher runs the mods this names on players' PCs, and so does the game server: grant sparingly.
   "launcher.distribution": { section: "launcher", label: "Distribution" },
   "launcher.changelog": { section: "launcher", label: "Changelog" },
   "launcher.backgrounds": { section: "launcher", label: "Backgrounds" },
@@ -56,11 +57,14 @@ function fillSection(section: SectionId, level: Level): Permissions {
   return Object.fromEntries(sectionPages(section).map((id) => [id, level]));
 }
 
+// Never granted by an invite (whoever holds the link can claim it) or a preset: these run commands on the
+// server or code on players' PCs. An admin gives them by hand on the Users page.
+export const NOT_BY_INVITE: PermissionKey[] = ["launcher.console", "launcher.distribution"];
+
 export const PRESETS: Record<string, Permissions> = {
   "Watchlist viewer": { watchlist: "view" },
   "Watchlist editor": { watchlist: "edit" },
-  // Command access is operator-level, so it is never part of a preset: grant "launcher.console" by hand.
-  "Minecraft editor": Object.fromEntries(Object.entries(fillSection("launcher", "edit")).filter(([id]) => id !== "launcher.console")),
+  "Minecraft editor": Object.fromEntries(Object.entries(fillSection("launcher", "edit")).filter(([id]) => !NOT_BY_INVITE.includes(id as PageId))),
   "Bot viewer": fillSection("bot", "view"),
 };
 
@@ -84,9 +88,6 @@ export function parsePermissions(input: unknown): Permissions | null {
   }
   return out;
 }
-
-// Never granted by an invite: whoever holds the link can claim it, and this is operator access to the server.
-export const NOT_BY_INVITE: PermissionKey[] = ["launcher.console"];
 
 // parsePermissions for an invite; also null if it asks for anything in NOT_BY_INVITE.
 export function parseInvitePermissions(input: unknown): Permissions | null {
