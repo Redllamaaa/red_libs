@@ -135,7 +135,6 @@ export function LoginForm({
                 />
               </Field>
               <Field>
-                <div className="flex items-center"></div>
                 <div className="relative">
                   <FloatingInput
                     id="password"
@@ -157,7 +156,7 @@ export function LoginForm({
                   </button>
                 </div>
                 <a
-                  href="https://redllamaaa.uk/forgot-password"
+                  href={`${SITE_URLS.home}/forgot-password`}
                   className="ml-auto text-sm underline-offset-4 hover:underline"
                 >
                   Forgot your password?

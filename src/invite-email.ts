@@ -24,10 +24,7 @@ export function sendInviteEmail({
     buttonHref: `${SITE_URLS.home}/invite/${token}`,
     buttonLabel: "Accept Invite",
     outro:
-      p(
-        `This invitation expires on <strong>${emailDate(expiresAt)}</strong>.`,
-        ";margin-top:3rem",
-      ) + p("If you did not expect this email, you can ignore it."),
-    errorMessage: "Failed to send invite email",
+      p(`This invitation expires on <strong>${emailDate(expiresAt)}</strong>.`) +
+      p("If you did not expect this email, you can ignore it."),
   });
 }

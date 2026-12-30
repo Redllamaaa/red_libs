@@ -15,8 +15,7 @@ export function sendPasswordChangedEmail(email: string) {
       p("If this wasn't you, reset your password now."),
     buttonHref: `${SITE_URLS.home}/forgot-password`,
     buttonLabel: "Reset Password",
-    outro: p("You can turn these emails off in your settings.", ";margin-top:3rem"),
-    errorMessage: "Failed to send password changed email",
+    outro: p("You can turn these emails off in your settings."),
   });
 }
 
@@ -28,8 +27,7 @@ export function sendInviteClaimedEmail(to: string, newUserEmail: string) {
     intro: p(`<strong>${escapeHtml(newUserEmail)}</strong> created an account from your invite.`),
     buttonHref: `${SITE_URLS.dashboard}/management/users`,
     buttonLabel: "Manage Users",
-    outro: p("You can turn these emails off in your settings.", ";margin-top:3rem"),
-    errorMessage: "Failed to send invite claimed email",
+    outro: p("You can turn these emails off in your settings."),
   });
 }
 
@@ -44,11 +42,7 @@ export function sendEmailChangeVerifyEmail(newEmail: string, token: string, expi
       p("Click the button below to confirm. You'll be signed out everywhere and sign in with this address afterwards."),
     buttonHref: `${SITE_URLS.home}/verify-email?token=${token}`,
     buttonLabel: "Confirm Email",
-    outro: p(
-      `This link expires on <strong>${emailDate(expiresAt)}</strong>. If this wasn't you, ignore this email.`,
-      ";margin-top:3rem",
-    ),
-    errorMessage: "Failed to send email change confirmation",
+    outro: p(`This link expires on <strong>${emailDate(expiresAt)}</strong>. If this wasn't you, ignore this email.`),
   });
 }
 
@@ -62,7 +56,6 @@ export function sendEmailChangedEmail(oldEmail: string, newEmail: string) {
       p("If this wasn't you, contact me straight away. A password reset won't work from this address, because the account now uses the new one."),
     buttonHref: "mailto:contact@redllamaaa.uk?subject=My%20email%20was%20changed",
     buttonLabel: "Report This Change",
-    outro: p("Sign in with the new address from now on.", ";margin-top:3rem"),
-    errorMessage: "Failed to send email changed notice",
+    outro: p("Sign in with the new address from now on."),
   });
 }

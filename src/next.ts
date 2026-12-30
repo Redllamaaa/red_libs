@@ -1,7 +1,6 @@
 // Auth.js config shared by every *.redllamaaa.uk app. The session cookie is
 // set on the parent domain, so all apps must agree on what a valid token is.
-import NextAuth from "next-auth";
-import { CredentialsSignin } from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { and, eq, lt } from "drizzle-orm";
 import { db } from "./db";

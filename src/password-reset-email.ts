@@ -22,13 +22,9 @@ export function sendPasswordResetEmail({
     buttonHref: `${SITE_URLS.home}/reset-password?token=${token}`,
     buttonLabel: "Reset Password",
     outro:
-      p(
-        `This link expires on <strong>${emailDate(expiresAt)}</strong>.`,
-        ";margin-top:3rem",
-      ) +
+      p(`This link expires on <strong>${emailDate(expiresAt)}</strong>.`) +
       p(
         "If you did not request a password reset, you can safely ignore this email - your password will not be changed.",
       ),
-    errorMessage: "Failed to send password reset email",
   });
 }

@@ -11,7 +11,6 @@ interface BrandedEmail {
   buttonLabel: string;
   /** Paragraphs shown below the button; HTML. */
   outro: string;
-  errorMessage: string;
 }
 
 // A Worker/serverless request is short-lived, so no client singleton.
@@ -57,7 +56,7 @@ export async function sendBrandedEmail(e: BrandedEmail) {
                 <a href="${e.buttonHref}" target="_blank" style="color:#fff;text-decoration:none;border-radius:9999px;background:#000;padding:1rem 2rem;font-weight:500;display:inline-block">${e.buttonLabel}</a>
               </td></tr></tbody>
             </table>
-            ${e.outro}
+            <div style="margin-top:3rem">${e.outro}</div>
           </td></tr></tbody>
         </table>
       </td></tr></tbody>
@@ -68,11 +67,10 @@ export async function sendBrandedEmail(e: BrandedEmail) {
 
   if (error) {
     console.error("Resend failed:", error);
-    throw new Error(e.errorMessage);
+    throw new Error(`Failed to send email: ${e.subject}`);
   }
 
   return data;
 }
 
-export const emailParagraph = (html: string, extraStyle = "") =>
-  `<p style="${p}${extraStyle}">${html}</p>`;
+export const emailParagraph = (html: string) => `<p style="${p}">${html}</p>`;

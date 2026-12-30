@@ -18,9 +18,7 @@ export function normalizeEmail(email: string) {
 }
 
 export function getGravatarUrl(email: string, size = 64) {
-  const hash = createHash("sha256").update(normalizeEmail(email)).digest("hex");
-
-  return `https://gravatar.com/avatar/${hash}?s=${size}&d=mp`;
+  return `https://gravatar.com/avatar/${hashToken(normalizeEmail(email))}?s=${size}&d=mp`;
 }
 
 // Stored as `scrypt$N$r$p$salt$hash`. Legacy hashes are `salt:hash` (N=16384, r=8, p=1).
